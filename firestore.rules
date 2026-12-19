@@ -1,0 +1,250 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'userId', 'displayName', 'avatarId', 'coins', 'gems', 'xp', 'level',
+        'gamesPlayed', 'wins', 'captures', 'sixesRolled', 'snakesWins',
+        'currentStreak', 'bestStreak', 'selectedTheme', 'selectedDice', 'selectedToken',
+        'unlockedThemes', 'unlockedDice', 'unlockedTokens',
+        'dailyStreak', 'lastDailyClaimDate', 'lastSpinDate',
+        'soundEnabled', 'vibrationEnabled', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId', 'displayName', 'avatarId', 'coins', 'gems', 'xp', 'level',
+        'gamesPlayed', 'wins', 'captures', 'sixesRolled', 'snakesWins',
+        'currentStreak', 'bestStreak', 'selectedTheme', 'selectedDice', 'selectedToken',
+        'unlockedThemes', 'unlockedDice', 'unlockedTokens',
+        'dailyStreak', 'lastDailyClaimDate', 'lastSpinDate',
+        'soundEnabled', 'vibrationEnabled', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidString(data.userId, 1, 128) &&
+      isValidString(data.displayName, 1, 32) &&
+      data.avatarId is int && data.avatarId >= 0 && data.avatarId <= 20 &&
+      data.coins is int && data.coins >= 0 && data.coins <= 100000000 &&
+      data.gems is int && data.gems >= 0 && data.gems <= 10000000 &&
+      data.xp is int && data.xp >= 0 && data.xp <= 100000000 &&
+      data.level is int && data.level >= 1 && data.level <= 999 &&
+      data.gamesPlayed is int && data.gamesPlayed >= 0 &&
+      data.wins is int && data.wins >= 0 &&
+      data.captures is int && data.captures >= 0 &&
+      data.sixesRolled is int && data.sixesRolled >= 0 &&
+      data.snakesWins is int && data.snakesWins >= 0 &&
+      data.currentStreak is int && data.currentStreak >= 0 &&
+      data.bestStreak is int && data.bestStreak >= 0 &&
+      isValidString(data.selectedTheme, 1, 32) &&
+      isValidString(data.selectedDice, 1, 32) &&
+      isValidString(data.selectedToken, 1, 32) &&
+      isValidStringList(data.unlockedThemes, 20) &&
+      isValidStringList(data.unlockedDice, 20) &&
+      isValidStringList(data.unlockedTokens, 20) &&
+      data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 365 &&
+      isValidString(data.lastDailyClaimDate, 0, 20) &&
+      isValidString(data.lastSpinDate, 0, 20) &&
+      data.soundEnabled is bool &&
+      data.vibrationEnabled is bool &&
+      isValidTimestamp(data.createdAt) &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+        'userId', 'displayName', 'avatarId', 'wins', 'gamesPlayed', 'coins', 'level', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId', 'displayName', 'avatarId', 'wins', 'gamesPlayed', 'coins', 'level', 'updatedAt'
+      ]) &&
+      isValidString(data.userId, 1, 128) &&
+      isValidString(data.displayName, 1, 32) &&
+      data.avatarId is int && data.avatarId >= 0 && data.avatarId <= 20 &&
+      data.wins is int && data.wins >= 0 &&
+      data.gamesPlayed is int && data.gamesPlayed >= 0 &&
+      data.coins is int && data.coins >= 0 && data.coins <= 100000000 &&
+      data.level is int && data.level >= 1 && data.level <= 999 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRoom(data) {
+      return data.keys().hasAll([
+        'roomCode', 'hostId', 'gameVariant', 'entryFee', 'maxPlayers', 'privateRoom',
+        'status', 'players', 'playerUids', 'currentTurnIndex', 'diceValue', 'diceRolled',
+        'consecutiveSixes', 'positions', 'winnerUid', 'lastChatText', 'lastChatSender',
+        'lastChatEmoji', 'lastChatSeq', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'roomCode', 'hostId', 'gameVariant', 'entryFee', 'maxPlayers', 'privateRoom',
+        'status', 'players', 'playerUids', 'currentTurnIndex', 'diceValue', 'diceRolled',
+        'consecutiveSixes', 'positions', 'winnerUid', 'lastChatText', 'lastChatSender',
+        'lastChatEmoji', 'lastChatSeq', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidString(data.roomCode, 4, 12) &&
+      isValidString(data.hostId, 1, 128) &&
+      data.gameVariant in ['CLASSIC', 'QUICK', 'RUSH', 'MASTER', 'TEAM_UP'] &&
+      data.entryFee is int && data.entryFee >= 0 && data.entryFee <= 100000 &&
+      data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 4 &&
+      data.privateRoom is bool &&
+      data.status in ['waiting', 'playing', 'finished'] &&
+      data.players is list && data.players.size() >= 1 && data.players.size() <= 4 &&
+      isValidStringList(data.playerUids, 4) &&
+      data.playerUids.size() >= 1 &&
+      data.currentTurnIndex is int && data.currentTurnIndex >= 0 && data.currentTurnIndex <= 3 &&
+      data.diceValue is int && data.diceValue >= 1 && data.diceValue <= 6 &&
+      data.diceRolled is bool &&
+      data.consecutiveSixes is int && data.consecutiveSixes >= 0 && data.consecutiveSixes <= 3 &&
+      data.positions is list && data.positions.size() == 16 &&
+      (data.positions.size() == 0 || data.positions[0] is int) &&
+      isValidString(data.winnerUid, 0, 128) &&
+      isValidString(data.lastChatText, 0, 120) &&
+      isValidString(data.lastChatSender, 0, 32) &&
+      isValidString(data.lastChatEmoji, 0, 16) &&
+      data.lastChatSeq is int && data.lastChatSeq >= 0 &&
+      isValidTimestamp(data.createdAt) &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().userId == request.auth.uid &&
+        isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarId', 'coins', 'gems', 'xp', 'level',
+          'gamesPlayed', 'wins', 'captures', 'sixesRolled', 'snakesWins',
+          'currentStreak', 'bestStreak', 'selectedTheme', 'selectedDice', 'selectedToken',
+          'unlockedThemes', 'unlockedDice', 'unlockedTokens',
+          'dailyStreak', 'lastDailyClaimDate', 'lastSpinDate',
+          'soundEnabled', 'vibrationEnabled', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().userId is string && existing().wins >= 0;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().userId == request.auth.uid &&
+        isValidLeaderboardEntry(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidLeaderboardEntry(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarId', 'wins', 'gamesPlayed', 'coins', 'level', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() && (
+        (existing().privateRoom == false && existing().status == 'waiting') ||
+        (request.auth.uid in existing().playerUids)
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(roomId) &&
+        isValidRoom(incoming()) &&
+        incoming().roomCode == roomId &&
+        incoming().hostId == request.auth.uid &&
+        request.auth.uid in incoming().playerUids &&
+        incoming().playerUids.size() == 1 &&
+        incoming().status == 'waiting';
+
+      allow update: if isSignedIn() &&
+        isValidId(roomId) &&
+        isValidRoom(incoming()) &&
+        incoming().roomCode == existing().roomCode &&
+        incoming().hostId == existing().hostId &&
+        incoming().createdAt == existing().createdAt &&
+        existing().status != 'finished' &&
+        (
+          // Action 1: Join waiting room
+          (
+            existing().status == 'waiting' &&
+            !(request.auth.uid in existing().playerUids) &&
+            request.auth.uid in incoming().playerUids &&
+            incoming().playerUids.size() == existing().playerUids.size() + 1 &&
+            incoming().playerUids.size() <= existing().maxPlayers &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'players', 'playerUids', 'status', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Room member play / start / chat / finish
+          (
+            request.auth.uid in existing().playerUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'currentTurnIndex', 'diceValue', 'diceRolled',
+              'consecutiveSixes', 'positions', 'winnerUid',
+              'lastChatText', 'lastChatSender', 'lastChatEmoji', 'lastChatSeq', 'updatedAt'
+            ])
+          ) ||
+          // Action 3: Member leave waiting room
+          (
+            existing().status == 'waiting' &&
+            request.auth.uid in existing().playerUids &&
+            !(request.auth.uid in incoming().playerUids) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'players', 'playerUids', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn() &&
+        isValidId(roomId) &&
+        existing().hostId == request.auth.uid &&
+        existing().status != 'playing';
+    }
+  }
+}

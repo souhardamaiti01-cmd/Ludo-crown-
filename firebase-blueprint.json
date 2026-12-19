@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private player wallet, stats, customization inventory, daily streak, and settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Player display name." },
+        "avatarId": { "type": "integer", "description": "Selected avatar index." },
+        "coins": { "type": "integer", "description": "Coin balance." },
+        "gems": { "type": "integer", "description": "Gem balance." },
+        "xp": { "type": "integer", "description": "Cumulative XP." },
+        "level": { "type": "integer", "description": "Player level." },
+        "gamesPlayed": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "captures": { "type": "integer" },
+        "sixesRolled": { "type": "integer" },
+        "snakesWins": { "type": "integer" },
+        "currentStreak": { "type": "integer" },
+        "bestStreak": { "type": "integer" },
+        "selectedTheme": { "type": "string" },
+        "selectedDice": { "type": "string" },
+        "selectedToken": { "type": "string" },
+        "unlockedThemes": { "type": "array" },
+        "unlockedDice": { "type": "array" },
+        "unlockedTokens": { "type": "array" },
+        "dailyStreak": { "type": "integer" },
+        "lastDailyClaimDate": { "type": "string" },
+        "lastSpinDate": { "type": "string" },
+        "soundEnabled": { "type": "boolean" },
+        "vibrationEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId", "displayName", "avatarId", "coins", "gems", "xp", "level",
+        "gamesPlayed", "wins", "captures", "sixesRolled", "snakesWins",
+        "currentStreak", "bestStreak", "selectedTheme", "selectedDice", "selectedToken",
+        "unlockedThemes", "unlockedDice", "unlockedTokens",
+        "dailyStreak", "lastDailyClaimDate", "lastSpinDate",
+        "soundEnabled", "vibrationEnabled", "createdAt", "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "Leaderboard Entry",
+      "description": "Public non-PII player ranking entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarId": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "gamesPlayed": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "level": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "avatarId", "wins", "gamesPlayed", "coins", "level", "updatedAt"]
+    },
+    "GameRoom": {
+      "title": "Multiplayer Game Room",
+      "description": "Real-time online and private room state for 2-4 player Ludo matches.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "hostId": { "type": "string" },
+        "gameVariant": { "type": "string", "enum": ["CLASSIC", "QUICK", "RUSH", "MASTER", "TEAM_UP"] },
+        "entryFee": { "type": "integer" },
+        "maxPlayers": { "type": "integer" },
+        "privateRoom": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["waiting", "playing", "finished"] },
+        "players": { "type": "array" },
+        "playerUids": { "type": "array" },
+        "currentTurnIndex": { "type": "integer" },
+        "diceValue": { "type": "integer" },
+        "diceRolled": { "type": "boolean" },
+        "consecutiveSixes": { "type": "integer" },
+        "positions": { "type": "array" },
+        "winnerUid": { "type": "string" },
+        "lastChatText": { "type": "string" },
+        "lastChatSender": { "type": "string" },
+        "lastChatEmoji": { "type": "string" },
+        "lastChatSeq": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "roomCode", "hostId", "gameVariant", "entryFee", "maxPlayers", "privateRoom",
+        "status", "players", "playerUids", "currentTurnIndex", "diceValue", "diceRolled",
+        "consecutiveSixes", "positions", "winnerUid", "lastChatText", "lastChatSender",
+        "lastChatEmoji", "lastChatSeq", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles keyed by Firebase Auth UID."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public leaderboard snapshots keyed by Firebase Auth UID."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Online and private multiplayer Ludo rooms keyed by 6-char room code."
+    }
+  }
+}

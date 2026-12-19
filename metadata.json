@@ -1,0 +1,6 @@
+{
+  "name": "Ludo Crown",
+  "description": "Royal classic & quick Ludo board game with Snakes & Ladders, Online Multiplayer, Private Rooms, Pass & Play, Computer AI, themes, dice skins, daily rewards, and leaderboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
