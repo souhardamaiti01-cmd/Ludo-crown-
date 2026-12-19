@@ -32,6 +32,24 @@ jobs:
               "$SDKMANAGER" "platform-tools" "platforms;android-37" "build-tools;37.0.0" || true
           fi
 
+      - name: Restore app/google-services.json
+        env:
+          GS_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GS_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GS_JSON" ]; then
+            printf '%s' "$GS_JSON" > app/google-services.json
+            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
+          elif [ -n "$GS_B64" ]; then
+            printf '%s' "$GS_B64" | tr -d '\r\n ' | base64 -d > app/google-services.json
+            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret."
+          elif [ -f app/google-services.json ]; then
+            echo "Using existing app/google-services.json from repository."
+          else
+            echo "::error::Missing app/google-services.json! Add GitHub Secret GOOGLE_SERVICES_JSON (paste the contents of app/google-services.json from AI Studio) or upload app/google-services.json to app/."
+            exit 1
+          fi
+
       - name: Prepare .env and debug keystore
         env:
           KEYSTORE_SECRET: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
