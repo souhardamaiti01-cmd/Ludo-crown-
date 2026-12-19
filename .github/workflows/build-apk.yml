@@ -49,9 +49,17 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          sed -i 's/\r$//' ./gradlew
-          chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          if [ -f ./gradlew ]; then
+            sed -i 's/\r$//' ./gradlew
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          else
+            GRADLE_VER="9.3.1"
+            echo "gradlew not found — downloading Gradle ${GRADLE_VER}..."
+            curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp
+            "/tmp/gradle-${GRADLE_VER}/bin/gradle" assembleDebug --no-daemon --stacktrace
+          fi
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v5
