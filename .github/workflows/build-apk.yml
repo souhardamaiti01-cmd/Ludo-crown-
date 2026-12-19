@@ -19,13 +19,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Configure pre-installed Android SDK & accept licenses
+      - name: Configure Android SDK 37 & accept licenses
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
-          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          echo "sdk.dir=$SDK_DIR" > local.properties
+          SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" || \
+              "$SDKMANAGER" "platform-tools" "platforms;android-37" "build-tools;37.0.0" || true
           fi
 
       - name: Prepare .env and debug keystore
@@ -52,14 +56,15 @@ jobs:
           if [ -f ./gradlew ]; then
             sed -i 's/\r$//' ./gradlew
             chmod +x ./gradlew
-            ./gradlew assembleDebug --no-daemon --stacktrace
+            GRADLE_CMD="./gradlew"
           else
             GRADLE_VER="9.3.1"
             echo "gradlew not found — downloading Gradle ${GRADLE_VER}..."
             curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o /tmp/gradle.zip
             unzip -q /tmp/gradle.zip -d /tmp
-            "/tmp/gradle-${GRADLE_VER}/bin/gradle" assembleDebug --no-daemon --stacktrace
+            GRADLE_CMD="/tmp/gradle-${GRADLE_VER}/bin/gradle"
           fi
+          "$GRADLE_CMD" assembleDebug --no-daemon --no-configuration-cache --console=plain
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v5
