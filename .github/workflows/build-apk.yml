@@ -62,11 +62,18 @@ jobs:
             tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
             echo "Restored debug.keystore from debug.keystore.base64."
           else
+            echo "::warning::debug.keystore.base64 missing and DEBUG_KEYSTORE_BASE64 secret not set! Generating temporary keystore — Google Sign-In will fail until SHA-1 is registered or DEBUG_KEYSTORE_BASE64 secret is added."
             keytool -genkeypair -v -keystore debug.keystore \
               -storepass android -alias androiddebugkey -keypass android \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
             echo "Generated a temporary debug.keystore."
+          fi
+          SHA1_LINE=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -m1 "SHA1:" || true)
+          echo "APK signing $SHA1_LINE"
+          EXPECTED_SHA1="DA:F8:96:99:88:15:16:6E:F2:C7:13:53:36:70:B9:83:03:90:3A:93"
+          if ! echo "$SHA1_LINE" | grep -qi "$EXPECTED_SHA1"; then
+            echo "::warning::SHA-1 mismatch! Expected $EXPECTED_SHA1 for Firebase Google Sign-In. Add GitHub Secret DEBUG_KEYSTORE_BASE64 or register this SHA-1 in Firebase Console."
           fi
 
       - name: Build Debug APK

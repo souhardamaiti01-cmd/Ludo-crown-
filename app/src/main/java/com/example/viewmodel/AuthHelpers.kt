@@ -112,13 +112,23 @@ fun onGoogleSignInClicked(
                 onAuthError("Unexpected credential type")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            val msg = e.message.orEmpty()
+            Log.w("Auth", "Google Sign-In flow cancelled or dismissed: $msg", e)
+            val isConfigError = listOf(
+                "28444", "developer console", "not set up", "unauthorized",
+                "configuration", "mismatch", "sha", "signature", "client id"
+            ).any { msg.contains(it, ignoreCase = true) }
+            if (isConfigError) {
+                onAuthError("Google Sign-In config error: $msg")
+            } else {
+                onAuthCancelled()
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Sign in failed")
+            val detail = e.localizedMessage?.takeIf { it.isNotBlank() } ?: e.message ?: "Sign in failed"
+            onAuthError("${e.javaClass.simpleName}: $detail")
         }
     }
 }
